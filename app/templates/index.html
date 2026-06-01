@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Supervisor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <span>🔍</span>
+            <h2>LogSupervisor</h2>
+        </div>
+        <nav>
+            <div class="nav-label">Navigation</div>
+            <a href="#" class="nav-item active" data-page="dashboard">
+                <span class="nav-icon">📊</span> Dashboard
+            </a>
+            <a href="#" class="nav-item" data-page="servers">
+                <span class="nav-icon">🖥️</span> Serveurs
+            </a>
+            <a href="#" class="nav-item" data-page="logs">
+                <span class="nav-icon">📋</span> Logs
+            </a>
+            <a href="#" class="nav-item" data-page="import">
+                <span class="nav-icon">📁</span> Import
+            </a>
+        </nav>
+        <div class="sidebar-footer">Log Supervisor v1.0</div>
+    </div>
+
+    <div class="main">
+
+        <!-- DASHBOARD -->
+        <div id="page-dashboard" class="page active">
+            <div class="page-header">
+                <div>
+                    <h1>Tableau de bord</h1>
+                    <p>Vue d'ensemble de tous vos logs</p>
+                </div>
+                <button class="btn btn-secondary" onclick="loadDashboard()">🔄 Actualiser</button>
+            </div>
+            <div class="page-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">📦</div>
+                        <div class="stat-text">
+                            <div class="stat-label">Total logs</div>
+                            <div class="stat-value" id="stat-total">—</div>
+                        </div>
+                    </div>
+                    <div class="stat-card info">
+                        <div class="stat-icon info">ℹ️</div>
+                        <div class="stat-text">
+                            <div class="stat-label">INFO</div>
+                            <div class="stat-value" id="stat-info">—</div>
+                        </div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-icon warning">⚠️</div>
+                        <div class="stat-text">
+                            <div class="stat-label">WARNING</div>
+                            <div class="stat-value" id="stat-warning">—</div>
+                        </div>
+                    </div>
+                    <div class="stat-card error">
+                        <div class="stat-icon error">❌</div>
+                        <div class="stat-text">
+                            <div class="stat-label">ERROR</div>
+                            <div class="stat-value" id="stat-error">—</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>📊 Répartition par niveau</h3>
+                        <canvas id="chart-pie"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>📈 Évolution dans le temps</h3>
+                        <canvas id="chart-line"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SERVEURS -->
+        <div id="page-servers" class="page">
+            <div class="page-header">
+                <div>
+                    <h1>Serveurs</h1>
+                    <p>Gérez vos serveurs de logs</p>
+                </div>
+            </div>
+            <div class="page-content">
+                <div class="form-card">
+                    <h3>➕ Ajouter un serveur</h3>
+                    <div class="form-grid">
+                        <div>
+                            <label>Nom du serveur</label>
+                            <input type="text" id="server-name" placeholder="ex: Serveur Production">
+                        </div>
+                        <div>
+                            <label>Adresse IP / Hôte</label>
+                            <input type="text" id="server-host" placeholder="ex: 192.168.1.10">
+                        </div>
+                        <div>
+                            <label>Port SSH</label>
+                            <input type="number" id="server-port" value="22">
+                        </div>
+                        <div>
+                            <label>Utilisateur SSH</label>
+                            <input type="text" id="server-username" placeholder="ex: ubuntu">
+                        </div>
+                        <div>
+                            <label>Système d'exploitation</label>
+                            <select id="server-os">
+                                <option value="linux">🐧 Linux</option>
+                                <option value="windows">🪟 Windows</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Chemin log distant </label>
+                            <input type="text" id="server-logpath" placeholder="ex: /var/log/laravel.log">
+                        </div>
+                        <div style="grid-column: span 3;">       
+                            <label>Chemin log local (surveillance temps réel)</label>        
+                            <input type="text" id="server-local-logpath"           
+                                placeholder="ex: /Users/fadil/Desktop/fmexpress/storage/logs/laravel.log">   
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="addServer()">➕ Ajouter le serveur</button>
+                </div>
+                <div id="servers-list"></div>
+            </div>
+        </div>
+
+        <!-- LOGS -->
+        <div id="page-logs" class="page">
+            <div class="page-header">
+                <div>
+                    <h1>Logs</h1>
+                    <p>Consultez et filtrez vos logs</p>
+                </div>
+                <button class="btn btn-secondary" onclick="exportCSV()">⬇️ Export CSV</button>
+            </div>
+            <div class="page-content">
+                <div class="filters-bar">
+                    <select id="filter-server">
+                        <option value="">🖥️ Tous les serveurs</option>
+                    </select>
+                    <select id="filter-level">
+                        <option value="">🔵 Tous les niveaux</option>
+                        <option value="INFO">ℹ️ INFO</option>
+                        <option value="WARNING">⚠️ WARNING</option>
+                        <option value="ERROR">❌ ERROR</option>
+                    </select>
+                    <input type="text" id="filter-search" placeholder="🔍 Rechercher dans les messages...">
+                    <button class="btn btn-primary" onclick="loadLogs()">Filtrer</button>
+                </div>
+                <div class="table-card">
+                    <table class="logs-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Niveau</th>
+                                <th>Message</th>
+                                <th>Source</th>
+                                <th>Serveur</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-tbody"></tbody>
+                    </table>
+                </div>
+                <div id="pagination"></div>
+            </div>
+        </div>
+
+        <!-- IMPORT -->
+        <div id="page-import" class="page">
+            <div class="page-header">
+                <div>
+                    <h1>Import de logs</h1>
+                    <p>Importez ou récupérez vos fichiers de logs</p>
+                </div>
+            </div>
+            <div class="page-content">
+                <div class="form-card">
+                    <h3>📂 Importer un fichier de logs</h3>
+                    <div class="form-grid">
+                        <div>
+                            <label>Serveur cible</label>
+                            <select id="import-server">
+                                <option value="">Sélectionner un serveur</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Fichier de logs</label>
+                            <input type="file" id="import-file" accept=".log,.txt">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="importFile()">📤 Importer</button>
+                    <div id="import-result"></div>
+                </div>
+                <div class="form-card">
+                    <h3>🔄 Récupérer les logs via SSH</h3>
+                    <div style="max-width: 360px; margin-bottom: 16px;">
+                        <label>Serveur source</label>
+                        <select id="fetch-server">
+                            <option value="">Sélectionner un serveur</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" onclick="fetchLogs()">🔄 Récupérer maintenant</button>
+                    <div id="fetch-result"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
